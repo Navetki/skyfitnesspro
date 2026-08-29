@@ -1,0 +1,335 @@
+@use "../../styles/variables" as *;
+
+.container {
+  min-height: 100vh;
+  background-color: $color-bg-light;
+  display: flex;
+  flex-direction: column;
+
+  &[data-course-id="1"] {
+    --course-bg: #ffc700;
+  }
+  &[data-course-id="2"] {
+    --course-bg: #2491d2;
+  }
+  &[data-course-id="3"] {
+    --course-bg: #f7a012;
+  }
+  &[data-course-id="4"] {
+    --course-bg: #ff7e65;
+  }
+  &[data-course-id="5"] {
+    --course-bg: #7d458c;
+  }
+}
+
+.mainContent {
+  padding: 0 140px;
+  flex: 1;
+
+  @media (max-width: 1024px) {
+    padding: 0 40px;
+  }
+  @media (max-width: 768px) {
+    padding: 0 20px;
+  }
+}
+
+.loadingText {
+  color: #000000;
+  text-align: center;
+  margin-top: 100px;
+  font-size: 20px;
+}
+
+.heroSection {
+  margin-top: 40px;
+  margin-bottom: 60px;
+  @media (max-width: 768px) {
+    margin-top: 20px;
+    margin-bottom: 30px;
+  }
+}
+
+.heroBanner {
+  position: relative;
+  width: 100%;
+  height: 310px;
+  background-color: var(--course-bg, #ffc700);
+  border-radius: 30px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding-left: 40px;
+
+  @media (max-width: 768px) {
+    height: 200px;
+    padding-left: 20px;
+    border-radius: 20px;
+  }
+}
+
+.heroImg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  z-index: 1;
+
+  @media (max-width: 500px) {
+    opacity: 0.3; // Ослабляем картинку на очень узких экранах, чтобы читался текст
+  }
+}
+
+.title {
+  font-family: $font-main;
+  font-size: 60px;
+  font-weight: 500;
+  color: #000000;
+  z-index: 2;
+  position: relative;
+  margin: 0;
+
+  @media (max-width: 768px) {
+    font-size: 36px;
+  }
+}
+
+.infoSection {
+  margin-bottom: 60px;
+}
+
+.sectionTitle {
+  font-family: $font-main;
+  font-size: 40px;
+  font-weight: 500;
+  color: #000000;
+  margin-bottom: 40px;
+
+  @media (max-width: 768px) {
+    font-size: 28px;
+    margin-bottom: 20px;
+  }
+}
+
+.benefitsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr; // Перестраиваем в одну колонку на мобильных
+    gap: 20px;
+  }
+}
+
+.benefitCard {
+  background-color: #151720;
+  border-radius: 24px;
+  padding: 40px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  @media (max-width: 768px) {
+    padding: 24px;
+    gap: 16px;
+  }
+}
+
+.benefitNum {
+  font-family: $font-main;
+  font-size: 48px;
+  font-weight: 500;
+  color: #bcec30;
+  line-height: 1;
+
+  @media (max-width: 768px) {
+    font-size: 36px;
+  }
+}
+
+.benefitText {
+  font-family: $font-main;
+  font-size: 24px;
+  color: #ffffff;
+  line-height: 130%;
+
+  @media (max-width: 768px) {
+    font-size: 18px;
+  }
+}
+
+.tagsSection {
+  margin-bottom: 60px;
+}
+
+.tagsTitle {
+  font-family: $font-main;
+  font-size: 40px;
+  font-weight: 500;
+  color: #000000;
+  margin-bottom: 40px;
+
+  @media (max-width: 768px) {
+    font-size: 28px;
+    margin-bottom: 20px;
+  }
+}
+
+.tagsBlockContainer {
+  background-color: #bcec30;
+  border-radius: 24px;
+  padding: 40px;
+
+  @media (max-width: 768px) {
+    padding: 20px;
+    border-radius: 16px;
+  }
+}
+
+.tagsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px 40px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr; // Адаптивная колонка для мобильного макета
+    gap: 16px;
+  }
+}
+
+.tagItem {
+  font-family: $font-main;
+  font-size: 24px;
+  color: #000000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  @media (max-width: 768px) {
+    font-size: 18px;
+  }
+}
+
+.tagPlus {
+  font-size: 28px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+}
+
+.actionSection {
+  margin-bottom: 80px;
+  margin-top: 100px;
+  @media (max-width: 768px) {
+    margin-top: 40px;
+    margin-bottom: 40px;
+  }
+}
+
+.actionCard {
+  background-color: #ffffff;
+  border-radius: 30px;
+  padding: 40px 45px;
+  box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.05);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  overflow: visible;
+
+  @media (max-width: 768px) {
+    padding: 24px;
+    border-radius: 20px;
+    flex-direction: column;
+    align-items: flex-start;
+    overflow: hidden; // Прячем вылетающие элементы, если экран слишком мал
+  }
+}
+
+.actionInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 600px;
+  z-index: 2;
+}
+
+.actionTitle {
+  font-family: $font-main;
+  font-size: 40px;
+  font-weight: 500;
+  color: #000000;
+  margin-bottom: 24px;
+
+  @media (max-width: 768px) {
+    font-size: 26px;
+    margin-bottom: 16px;
+  }
+}
+
+.actionList {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 40px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  @media (max-width: 768px) {
+    margin-bottom: 24px;
+  }
+
+  li {
+    font-family: $font-main;
+    font-size: 24px;
+    color: #666666;
+
+    @media (max-width: 768px) {
+      font-size: 16px;
+    }
+  }
+}
+
+.actionBtn {
+  background-color: #bcec30;
+  color: #000000;
+  padding: 16px 40px;
+  border-radius: 46px;
+  font-family: $font-main;
+  font-size: 18px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+
+  &:hover {
+    opacity: 0.9;
+  }
+
+  @media (max-width: 768px) {
+    width: 100%; // Кнопка на всю ширину мобильного экрана
+    padding: 14px;
+    font-size: 16px;
+  }
+}
+
+.runnerImg {
+  position: absolute;
+  right: 40px;
+  bottom: 0;
+  top: 60px;
+  height: 90%;
+  width: auto;
+  z-index: 1;
+
+  @media (max-width: 900px) {
+    opacity: 0.15; // Приглушаем бегуна, чтобы не перекрывал текст на планшетах
+  }
+  @media (max-width: 768px) {
+    display: none; // Скрываем бегуна на мобильных в соответствии с адаптивной разметкой
+  }
+}

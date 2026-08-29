@@ -1,0 +1,110 @@
+@use "../../styles/variables" as *;
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.5); // Затемнение фона
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal {
+  background-color: $color-text-white;
+  border-radius: 30px;
+  padding: 40px 45px;
+  width: 366px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.closeBtn {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  font-size: 28px;
+  color: $color-text-muted;
+  line-height: 1;
+
+  &:hover {
+    color: $color-text-dark;
+  }
+}
+
+.logo {
+  display: block;
+  margin: 0 auto 30px auto; // Центрирует картинку и делает отступ снизу до инпутов
+  height: 35px; // Высота как в шапке сайта
+  width: auto;
+}
+
+.form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.input {
+  width: 100%;
+  padding: 16px 20px;
+  border: 1px solid #d0d0d0;
+  border-radius: 12px;
+  font-family: $font-main;
+  font-size: 16px;
+  color: $color-text-dark;
+
+  &::placeholder {
+    color: $color-text-muted;
+  }
+}
+
+.errorText {
+  color: $color-error;
+  font-family: $font-main;
+  font-size: 14px;
+  text-align: center;
+  margin-top: 4px;
+}
+
+.submitBtn {
+  background-color: $color-primary;
+  color: #000000;
+  width: 100%;
+  padding: 16px;
+  border-radius: 46px;
+  font-family: $font-main;
+  font-size: 16px;
+  font-weight: 500;
+  margin-top: 20px;
+  transition: $transition-fast;
+
+  &:hover {
+    opacity: 0.9;
+  }
+}
+.switchBtn {
+  background-color: #ffffff;
+  color: #000000;
+  border: 1px solid #000000;
+  padding: 12px 24px;
+  border-radius: 46px;
+  font-family: $font-main;
+  font-size: 18px;
+  font-weight: 400;
+  width: 100%;
+  cursor: pointer;
+  transition: $transition-fast;
+  margin-top: 10px;
+
+  &:hover {
+    background-color: #f4f4f4;
+  }
+}

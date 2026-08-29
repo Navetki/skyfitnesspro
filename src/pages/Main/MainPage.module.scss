@@ -1,0 +1,113 @@
+@use "../../styles/variables" as *;
+
+.container {
+  min-height: 100vh;
+  background-color: $color-bg-light;
+  display: flex;
+  flex-direction: column;
+}
+
+.mainContent {
+  padding: 0 140px;
+  flex: 1;
+}
+
+.heroSection {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-top: 40px;
+  gap: 40px;
+}
+
+.title {
+  font-family: $font-main;
+  font-size: 60px;
+  font-weight: 500;
+  line-height: 100%;
+  color: $color-text-dark;
+  max-width: 800px;
+}
+
+.promoBanner {
+  position: relative;
+  background-color: $color-primary;
+  border-radius: 30px;
+  padding: 20px 24px;
+  width: 280px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible; // Разрешаем хвостику вылезать наружу
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 30px; // Позиция хвостика по макету
+    bottom: -15px; // Выталкиваем его под нижнюю грань
+    width: 0;
+    height: 0;
+    border-left: 12px solid transparent;
+    border-right: 12px solid transparent;
+    border-top: 16px solid $color-primary; // Цвет хвостика совпадает с плашкой
+  }
+}
+
+.bubbleBg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  z-index: 1;
+}
+
+.promoText {
+  font-family: $font-main;
+  font-size: 20px;
+  font-weight: 500;
+  color: $color-text-dark;
+  line-height: 130%;
+  z-index: 2;
+  text-align: center;
+  position: relative;
+}
+
+.subtitle {
+  font-family: $font-main;
+  font-size: 24px;
+  color: $color-text-muted;
+  margin-top: 50px;
+  margin-bottom: 24px;
+}
+
+.coursesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px;
+  margin-bottom: 60px;
+}
+
+.scrollTopBtn {
+  position: fixed;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: $color-primary;
+  color: $color-primary$color-bg-card;
+  padding: 14px 28px;
+  border-radius: 46px;
+  font-family: $font-main;
+  font-size: 16px;
+  font-weight: 500;
+  box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.2);
+  transition: $transition-fast;
+  z-index: 100;
+
+  &:hover {
+    transform: translate(-50%, -3px);
+    opacity: 0.9;
+  }
+}
