@@ -79,7 +79,7 @@
   z-index: 1;
 
   @media (max-width: 500px) {
-    opacity: 0.3; // Ослабляем картинку на очень узких экранах, чтобы читался текст
+    opacity: 0.3;
   }
 }
 
@@ -120,7 +120,7 @@
   gap: 40px;
 
   @media (max-width: 900px) {
-    grid-template-columns: 1fr; // Перестраиваем в одну колонку на мобильных
+    grid-template-columns: 1fr;
     gap: 20px;
   }
 }
@@ -196,7 +196,7 @@
   gap: 24px 40px;
 
   @media (max-width: 900px) {
-    grid-template-columns: 1fr; // Адаптивная колонка для мобильного макета
+    grid-template-columns: 1fr;
     gap: 16px;
   }
 }
@@ -246,7 +246,7 @@
     border-radius: 20px;
     flex-direction: column;
     align-items: flex-start;
-    overflow: hidden; // Прячем вылетающие элементы, если экран слишком мал
+    overflow: hidden;
   }
 }
 
@@ -311,7 +311,7 @@
   }
 
   @media (max-width: 768px) {
-    width: 100%; // Кнопка на всю ширину мобильного экрана
+    width: 100%;
     padding: 14px;
     font-size: 16px;
   }
@@ -327,9 +327,9 @@
   z-index: 1;
 
   @media (max-width: 900px) {
-    opacity: 0.15; // Приглушаем бегуна, чтобы не перекрывал текст на планшетах
+    opacity: 0.15;
   }
   @media (max-width: 768px) {
-    display: none; // Скрываем бегуна на мобильных в соответствии с адаптивной разметкой
+    display: none;
   }
 }

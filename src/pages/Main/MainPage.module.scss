@@ -15,7 +15,7 @@
 .heroSection {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   margin-top: 40px;
   gap: 40px;
 }
@@ -26,7 +26,7 @@
   font-weight: 500;
   line-height: 100%;
   color: $color-text-dark;
-  max-width: 800px;
+  max-width: 850px;
 }
 
 .promoBanner {
@@ -39,18 +39,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: visible; // Разрешаем хвостику вылезать наружу
+  overflow: visible;
+  flex-shrink: 0;
 
   &::after {
     content: "";
     position: absolute;
-    left: 30px; // Позиция хвостика по макету
-    bottom: -15px; // Выталкиваем его под нижнюю грань
+    right: -12px;
+    top: 50%;
+    transform: translateY(-50%) rotate(-90deg);
     width: 0;
     height: 0;
     border-left: 12px solid transparent;
     border-right: 12px solid transparent;
-    border-top: 16px solid $color-primary; // Цвет хвостика совпадает с плашкой
+    border-top: 16px solid $color-primary;
   }
 }
 
@@ -96,7 +98,7 @@
   left: 50%;
   transform: translateX(-50%);
   background-color: $color-primary;
-  color: $color-primary$color-bg-card;
+  color: $color-bg-card;
   padding: 14px 28px;
   border-radius: 46px;
   font-family: $font-main;

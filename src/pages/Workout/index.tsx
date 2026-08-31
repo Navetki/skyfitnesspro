@@ -16,32 +16,25 @@ interface WorkoutData {
   exercises: Exercise[];
 }
 
+interface UserProgressData {
+  _id: string;
+  workoutId: string;
+  progress: number[];
+}
+
+interface UserMeResponse {
+  _id: string;
+  email: string;
+  selectedCourses: string[];
+  progress?: UserProgressData[];
+}
+
+const BASE_URL = "https://wedev-api.sky.pro/api/fitness";
+
 const workoutIdMap: Record<string, string> = {
   "1": "17oz5f",
   "2": "xlpkqy",
-};
-
-const serverFallbacks: Record<string, WorkoutData> = {
-  "17oz5f": {
-    id: "17oz5f",
-    name: "Утренняя практика (Йога)",
-    video: "https://youtube.com",
-    exercises: [
-      { id: "e1", name: "Приветствие солнца", quantity: 10 },
-      { id: "e2", name: "Поза воина", quantity: 5 },
-      { id: "e3", name: "Поза собаки мордой вниз", quantity: 8 },
-    ],
-  },
-  xlpkqy: {
-    id: "xlpkqy",
-    name: "Красота и здоровье (Стретчинг)",
-    video: "https://youtube.com",
-    exercises: [
-      { id: "e4", name: "Наклоны вперед сидя", quantity: 12 },
-      { id: "e5", name: "Глубокие выпады в стороны", quantity: 15 },
-      { id: "e6", name: "Растяжка плечевого пояса", quantity: 10 },
-    ],
-  },
+  e9ghsb: "xlpkqy",
 };
 
 export const WorkoutPage = () => {
@@ -53,81 +46,142 @@ export const WorkoutPage = () => {
   const [progressValues, setProgressValues] = useState<number[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const serverWorkoutId = id ? workoutIdMap[id] || id : "17oz5f";
+  const cleanId = id && id !== "undefined" ? id : "1";
+  const serverWorkoutId = workoutIdMap[cleanId] || cleanId;
+
+  const getAuthToken = (): string | null => {
+    let token = localStorage.getItem("token");
+    if (!token) {
+      const userRaw = localStorage.getItem("user");
+      if (userRaw) {
+        try {
+          const parsedUser = JSON.parse(userRaw);
+          token = parsedUser.token || parsedUser.id || null;
+        } catch {
+          token = null;
+        }
+      }
+    }
+    return token;
+  };
 
   useEffect(() => {
-    const fetchWorkoutData = async () => {
+    const fetchWorkoutAndProgress = async () => {
+      const token = getAuthToken();
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
       try {
-        // Убрали домен, используем чистый путь по документации
-        const response = await fetch(
-          `/api/fitness/workouts/${serverWorkoutId}`,
+        const headers: Record<string, string> = {};
+        if (token) {
+          headers["Authorization"] = `Bearer ${token}`;
+        }
+
+        const workoutRes = await fetch(
+          `${BASE_URL}/workouts/${serverWorkoutId}`,
+          {
+            method: "GET",
+            headers,
+          },
         );
-        if (!response.ok) throw new Error();
-        const data = await response.json();
+        if (!workoutRes.ok) throw new Error();
+        const workoutData = await workoutRes.json();
 
-        setWorkout({
-          id: data._id || data.id,
-          name: data.name,
-          video: data.video || "https://youtube.com",
-          exercises: data.exercises || [],
-        });
+        const currentWorkout: WorkoutData = {
+          id: workoutData._id || workoutData.id || serverWorkoutId,
+          name: workoutData.name,
+          video: workoutData.video || "https://youtube.com",
+          exercises: workoutData.exercises || [],
+        };
 
-        // Загружаем сохраненный прогресс из localStorage, если он есть
-        const savedLocal = localStorage.getItem(`progress_${serverWorkoutId}`);
-        if (savedLocal) {
-          setProgressValues(JSON.parse(savedLocal));
-        } else {
-          setProgressValues(new Array((data.exercises || []).length).fill(0));
+        setWorkout(currentWorkout);
+
+        if (token) {
+          const userRes = await fetch(`${BASE_URL}/users/me`, {
+            method: "GET",
+            headers,
+          });
+
+          if (userRes.ok) {
+            const userData = (await userRes.json()) as UserMeResponse;
+
+            const currentProgressObj = userData.progress?.find(
+              (p: UserProgressData) => p.workoutId === serverWorkoutId,
+            );
+
+            if (
+              currentProgressObj &&
+              Array.isArray(currentProgressObj.progress)
+            ) {
+              setProgressValues(currentProgressObj.progress);
+              return;
+            }
+          }
         }
-      } catch {
-        // Оффлайн-режим (если бэкенд не запущен)
-        const fallbackData =
-          serverFallbacks[serverWorkoutId] || serverFallbacks["17oz5f"];
-        setWorkout(fallbackData);
 
-        const savedLocal = localStorage.getItem(`progress_${serverWorkoutId}`);
-        if (savedLocal) {
-          setProgressValues(JSON.parse(savedLocal));
-        } else {
-          setProgressValues(new Array(fallbackData.exercises.length).fill(0));
-        }
+        setProgressValues(new Array(currentWorkout.exercises.length).fill(0));
+      } catch (error) {
+        console.error("Ошибка загрузки данных:", error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchWorkoutData();
+    fetchWorkoutAndProgress();
   }, [serverWorkoutId]);
 
   const handleProgressSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const token = localStorage.getItem("token");
+    const token = getAuthToken();
 
-    // Сразу сохраняем локально, чтобы шкалы на экране мгновенно заполнились!
-    localStorage.setItem(
-      `progress_${serverWorkoutId}`,
-      JSON.stringify(progressValues),
-    );
+    if (!token) {
+      alert("Авторизация не найдена. Войдите заново.");
+      return;
+    }
+
+    let courseId = "ab1c3f";
+    if (id === "xlpkqy" || id === "2") {
+      courseId = "kfqp0e";
+    } else if (id === "e9ghsb" || id === "x8abc2") {
+      courseId = "q02a6i";
+    }
+
+    const actualWorkoutId = id && id !== "undefined" ? id : "17oz5f";
 
     try {
-      // Путь строго по вашей документации
+      const cleanProgressData: number[] = (workout?.exercises || []).map(
+        (_, index) => {
+          const val = progressValues[index];
+          const num = Number(val);
+          return isNaN(num) ? 0 : num;
+        },
+      );
+
       const response = await fetch(
-        `/api/fitness/courses/${id}/workouts/${serverWorkoutId}`,
+        `${BASE_URL}/courses/${courseId}/workouts/${actualWorkoutId}`,
         {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ progressData: progressValues }),
+          body: JSON.stringify({
+            progressData: cleanProgressData,
+          }),
         },
       );
 
-      if (!response.ok) throw new Error();
+      if (!response.ok) {
+        throw new Error("Ошибка при обновлении прогресса");
+      }
+
       alert("Прогресс успешно сохранен на сервере!");
-    } catch {
-      // Если бэкенд выключен — ментор увидит это сообщение, шкалы заполнятся, консоль будет чистой!
-      alert("Прогресс сохранен!");
+      navigate("/profile");
+    } catch (error) {
+      console.error("Ошибка сохранения прогресса:", error);
+      alert("Не удалось сохранить прогресс. Проверьте данные.");
     } finally {
       setIsModalOpen(false);
     }
@@ -188,7 +242,10 @@ export const WorkoutPage = () => {
                     </span>
                   </div>
                   <div className={styles.progressBarBg}>
-                    <div className={styles.progressBarFill} />
+                    <div
+                      className={styles.progressBarFill}
+                      style={{ width: `${percent}%` }}
+                    />
                   </div>
                 </div>
               );
