@@ -6,7 +6,7 @@
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(0, 0, 0, 0.5); // Затемнение фона
+  background-color: rgba(0, 0, 0, 0.5);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -40,8 +40,8 @@
 
 .logo {
   display: block;
-  margin: 0 auto 30px auto; // Центрирует картинку и делает отступ снизу до инпутов
-  height: 35px; // Высота как в шапке сайта
+  margin: 0 auto 30px auto;
+  height: 35px;
   width: auto;
 }
 

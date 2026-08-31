@@ -13,62 +13,11 @@ import aerobicsImg from "../../assets/aerobics.png";
 
 interface CourseData {
   _id: string;
-  name: string;
-  description?: string;
+  nameRU: string;
   directions?: string[];
-  workouts?: string[];
 }
 
-const imagesMap: Record<string, string> = {
-  "1": yogaImg,
-  "2": stretchImg,
-  "3": fitnessImg,
-  "4": bodyflexImg,
-  "5": aerobicsImg,
-  йога: yogaImg,
-  стретчинг: stretchImg,
-  фитнес: fitnessImg,
-  бодифлекс: bodyflexImg,
-  аэробика: aerobicsImg,
-};
-
-const fallbacks: Record<
-  string,
-  { name: string; directions: string[]; tags: string[] }
-> = {
-  "1": {
-    name: "Йога",
-    directions: [
-      "Давно хотели попробовать йогу, но не решались начать.",
-      "Хотите укрепить позвоночник, избавиться от болей в спине и суставах.",
-      "Ищете активность, полезную для тела и души.",
-    ],
-    tags: [
-      "Йога для новичков",
-      "Кундалини-йога",
-      "Хатха-йога",
-      "Классическая йога",
-      "Йогатерапия",
-      "Аштанга-йога",
-    ],
-  },
-  "2": {
-    name: "Стретчинг",
-    directions: [
-      "Вы хотите развить гибкость тела и улучшить осанку.",
-      "Ищете безопасные тренировки для снятия напряжения после работы.",
-      "Желаете укрепить суставы и сделать мышцы более эластичными.",
-    ],
-    tags: [
-      "Разминка",
-      "Мышечный тонус",
-      "Гибкость связок",
-      "Релаксация",
-      "Осанка",
-      "Снижение стресса",
-    ],
-  },
-};
+const BASE_URL = "https://wedev-api.sky.pro/api/fitness";
 
 export const CoursePage = () => {
   const { id } = useParams<{ id: string }>();
@@ -77,20 +26,54 @@ export const CoursePage = () => {
   const [course, setCourse] = useState<CourseData | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const courseName = course?.nameRU || "";
+  const lowerName = courseName.toLowerCase();
+
+  const currentImg = lowerName.includes("йога")
+    ? yogaImg
+    : lowerName.includes("стретчинг")
+      ? stretchImg
+      : lowerName.includes("фитнес")
+        ? fitnessImg
+        : lowerName.includes("степ") || lowerName.includes("аэробика")
+          ? bodyflexImg
+          : lowerName.includes("бодифлекс")
+            ? aerobicsImg
+            : fitnessImg;
+
+  const styleId = lowerName.includes("йога")
+    ? "1"
+    : lowerName.includes("стретчинг")
+      ? "2"
+      : lowerName.includes("фитнес")
+        ? "3"
+        : lowerName.includes("степ") || lowerName.includes("аэробика")
+          ? "4"
+          : lowerName.includes("бодифлекс")
+            ? "5"
+            : "1";
+
   useEffect(() => {
     if (!id) return;
-    fetch(`/api/fitness/courses/${id}`)
+    fetch(`${BASE_URL}/courses/${id}`)
       .then((res) => {
         if (!res.ok) throw new Error();
         return res.json();
       })
       .then((data) => {
-        setCourse(data);
+        setCourse({
+          _id: id,
+          nameRU: data.nameRU || "Курс",
+          directions: data.directions || [],
+        });
         setLoading(false);
       })
       .catch(() => {
-        const local = fallbacks[id] || fallbacks["2"];
-        setCourse({ _id: id, name: local.name, directions: local.directions });
+        setCourse({
+          _id: id,
+          nameRU: "Курс",
+          directions: [],
+        });
         setLoading(false);
       });
   }, [id]);
@@ -104,60 +87,31 @@ export const CoursePage = () => {
       return;
     }
 
-    const token = localStorage.getItem("token");
+    const token =
+      localStorage.getItem("token") ||
+      JSON.parse(localStorage.getItem("user") || "{}").token;
+
+    if (!token) {
+      alert("Авторизация не найдена. Войдите заново.");
+      return;
+    }
+
     try {
-      const response = await fetch("/api/fitness/users/me/courses", {
+      const response = await fetch(`${BASE_URL}/courses/${id}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ courseId: id }),
+        body: JSON.stringify({}),
       });
 
       if (!response.ok) throw new Error();
 
-      const updatedCourses = [
-        {
-          id: "1",
-          name: "Йога",
-          progress: 40,
-          image: yogaImg,
-          btnText: "Продолжить",
-        },
-        {
-          id: "2",
-          name: "Стретчинг",
-          progress: 0,
-          image: stretchImg,
-          btnText: "Начать тренировки",
-        },
-      ];
-      localStorage.setItem("userCourses", JSON.stringify(updatedCourses));
-
       alert("Курс успешно добавлен!");
       navigate("/profile");
     } catch {
-      const updatedCourses = [
-        {
-          id: "1",
-          name: "Йога",
-          progress: 40,
-          image: yogaImg,
-          btnText: "Продолжить",
-        },
-        {
-          id: "2",
-          name: "Стретчинг",
-          progress: 0,
-          image: stretchImg,
-          btnText: "Начать тренировки",
-        },
-      ];
-      localStorage.setItem("userCourses", JSON.stringify(updatedCourses));
-
-      alert("Курс добавлен!");
-      navigate("/profile");
+      alert("Не удалось добавить курс");
     }
   };
 
@@ -172,47 +126,32 @@ export const CoursePage = () => {
     );
   }
 
-  const courseKey = course?.name?.toLowerCase() || "";
-  const currentImg =
-    (id ? imagesMap[id] : null) || imagesMap[courseKey] || stretchImg;
-  const directions = course?.directions || fallbacks[id || "2"].directions;
-  const tags = fallbacks[id || "1"]?.tags || ["Спорт", "Здоровье"];
+  const directions = course?.directions || [];
 
   return (
-    <div className={styles.container} data-course-id={id || "1"}>
+    <div className={styles.container} data-course-id={styleId}>
       <Header onLoginClick={() => navigate("/")} />
       <main className={styles.mainContent}>
         <section className={styles.heroSection}>
           <div className={styles.heroBanner}>
-            <h1 className={styles.title}>{course?.name || "Курс"}</h1>
+            <h1 className={styles.title}>{courseName}</h1>
             <img src={currentImg} alt="Banner" className={styles.heroImg} />
           </div>
         </section>
 
-        <section className={styles.infoSection}>
-          <h2 className={styles.sectionTitle}>Подойдет для вас, если:</h2>
-          <div className={styles.benefitsGrid}>
-            {directions.map((text, index) => (
-              <div className={styles.benefitCard} key={index}>
-                <span className={styles.benefitNum}>{index + 1}</span>
-                <p className={styles.benefitText}>{text}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className={styles.tagsSection}>
-          <h2 className={styles.tagsTitle}>Направления</h2>
-          <div className={styles.tagsBlockContainer}>
-            <div className={styles.tagsGrid}>
-              {tags.map((tag, index) => (
-                <div key={index} className={styles.tagItem}>
-                  <span className={styles.tagPlus}>✦</span> {tag}
+        {directions.length > 0 && (
+          <section className={styles.infoSection}>
+            <h2 className={styles.sectionTitle}>Подойдет для вас, если:</h2>
+            <div className={styles.benefitsGrid}>
+              {directions.map((text, index) => (
+                <div className={styles.benefitCard} key={index}>
+                  <span className={styles.benefitNum}>{index + 1}</span>
+                  <p className={styles.benefitText}>{text}</p>
                 </div>
               ))}
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         <section className={styles.actionSection}>
           <div className={styles.actionCard}>
