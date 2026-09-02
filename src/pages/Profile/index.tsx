@@ -31,19 +31,24 @@ interface ServerCourseItem {
   durationInDays: number;
 }
 
-interface UserProgressData {
-  _id: string;
+interface WorkoutProgress {
   workoutId: string;
-  progress: number[];
+  workoutCompleted: boolean;
+  progressData: number[];
+}
+
+interface CourseProgress {
+  courseId: string;
+  courseCompleted: boolean;
+  workoutsProgress: WorkoutProgress[];
 }
 
 interface UserMeResponse {
-  _id: string;
-  email: string;
-  selectedCourses: string[];
-  progress?: UserProgressData[];
-  user?: {
-    selectedCourses?: string[];
+  user: {
+    _id: string;
+    email: string;
+    selectedCourses: string[];
+    courseProgress: CourseProgress[];
   };
 }
 
@@ -145,8 +150,7 @@ export const ProfilePage = () => {
         if (!userRes.ok) throw new Error();
         const userData = (await userRes.json()) as UserMeResponse;
 
-        const selectedIds: string[] =
-          userData.user?.selectedCourses || userData.selectedCourses || [];
+        const selectedIds: string[] = userData.user?.selectedCourses || [];
 
         const coursesRes = await fetch(`${BASE_URL}/courses`);
         if (!coursesRes.ok) throw new Error();
@@ -154,30 +158,49 @@ export const ProfilePage = () => {
 
         const allCoursesArray: CourseItem[] = allCoursesData.map(
           (item: ServerCourseItem) => {
-            const courseProgressObj =
-              userData.progress?.filter((p) =>
-                item.workouts.includes(p.workoutId),
-              ) || [];
-
-            const totalProgress = courseProgressObj.reduce(
-              (acc, curr) =>
-                acc + (curr.progress?.reduce((sum, val) => sum + val, 0) || 0),
-              0,
+            const courseProgress = userData?.user?.courseProgress?.find(
+              (cp: {
+                courseId: string;
+                workoutsProgress: {
+                  workoutId: string;
+                  workoutCompleted: boolean;
+                  progressData: number[];
+                }[];
+              }) => cp.courseId === item._id,
             );
+
+            const completedWorkouts =
+              courseProgress?.workoutsProgress?.filter(
+                (workout: { workoutCompleted: boolean }) =>
+                  workout.workoutCompleted,
+              ).length ?? 0;
+
+            const coursePercent = item.workouts?.length
+              ? Math.min(
+                  Math.max(
+                    Math.round(
+                      (completedWorkouts / item.workouts.length) * 100,
+                    ),
+                    0,
+                  ),
+                  100,
+                )
+              : 0;
 
             return {
               id: item._id || "",
               name: item.nameRU || "Курс",
-              progress: totalProgress > 0 ? Math.min(totalProgress, 100) : 0,
+              progress: coursePercent,
 
               image: getCourseImage(item._id || ""),
 
               workouts: item.workouts || [],
-              btnText: totalProgress > 0 ? "Продолжить" : "Начать тренировки",
+              btnText: coursePercent > 0 ? "Продолжить" : "Начать тренировки",
               durationInDays: item.durationInDays,
             };
           },
         );
+
         const userCoursesArray = allCoursesArray.filter((course) =>
           selectedIds.includes(course.id),
         );

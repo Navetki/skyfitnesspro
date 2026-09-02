@@ -16,18 +16,27 @@ interface WorkoutData {
   exercises: Exercise[];
 }
 
-interface UserProgressData {
-  _id: string;
+interface WorkoutProgress {
   workoutId: string;
-  progress: number[];
+  workoutCompleted: boolean;
+  progressData: number[];
+}
+
+interface CourseProgress {
+  courseId: string;
+  courseCompleted: boolean;
+  workoutsProgress: WorkoutProgress[];
 }
 
 interface UserMeResponse {
-  _id: string;
-  email: string;
-  selectedCourses: string[];
-  progress?: UserProgressData[];
+  user: {
+    _id: string;
+    email: string;
+    selectedCourses: string[];
+    courseProgress: CourseProgress[];
+  };
 }
+
 const BASE_URL = "https://wedev-api.sky.pro/api/fitness";
 
 export const WorkoutPage = () => {
@@ -38,8 +47,9 @@ export const WorkoutPage = () => {
   const [loading, setLoading] = useState(true);
   const [progressValues, setProgressValues] = useState<number[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [detectedCourseId, setDetectedCourseId] = useState<string>("ab1c3f");
 
-  const serverWorkoutId = id && id !== "undefined" ? id : "17oz5f";
+  const serverWorkoutId = id && id !== "undefined" ? id : "";
 
   const getAuthToken = (): string | null => {
     let token = localStorage.getItem("token");
@@ -85,6 +95,23 @@ export const WorkoutPage = () => {
 
         setWorkout(currentWorkout);
 
+        const coursesRes = await fetch(`${BASE_URL}/courses`, {
+          method: "GET",
+        });
+
+        let activeCourseId = "ab1c3f";
+        if (coursesRes.ok) {
+          const courses = await coursesRes.json();
+          const matchedCourse = courses.find(
+            (c: { workouts: string[]; _id: string }) =>
+              c.workouts.includes(serverWorkoutId),
+          );
+          if (matchedCourse) {
+            activeCourseId = matchedCourse._id;
+            setDetectedCourseId(matchedCourse._id);
+          }
+        }
+
         if (token) {
           const userRes = await fetch(`${BASE_URL}/users/me`, {
             method: "GET",
@@ -93,15 +120,26 @@ export const WorkoutPage = () => {
 
           if (userRes.ok) {
             const userData = (await userRes.json()) as UserMeResponse;
-            const currentProgressObj = userData.progress?.find(
-              (p: UserProgressData) => p.workoutId === serverWorkoutId,
+
+            const courseProgress = userData?.user?.courseProgress?.find(
+              (course: CourseProgress) => course.courseId === activeCourseId,
+            );
+
+            const workoutProgress = courseProgress?.workoutsProgress?.find(
+              (workout: WorkoutProgress) =>
+                workout.workoutId === serverWorkoutId,
             );
 
             if (
-              currentProgressObj &&
-              Array.isArray(currentProgressObj.progress)
+              workoutProgress &&
+              Array.isArray(workoutProgress.progressData)
             ) {
-              setProgressValues(currentProgressObj.progress);
+              const savedProgress = workoutProgress.progressData;
+              setProgressValues(
+                currentWorkout.exercises.map(
+                  (_, index) => savedProgress[index] ?? 0,
+                ),
+              );
               return;
             }
           }
@@ -127,36 +165,6 @@ export const WorkoutPage = () => {
       return;
     }
 
-    let courseId = "ab1c3f";
-    if (
-      serverWorkoutId === "e9ghsb" ||
-      serverWorkoutId === "alrqtt" ||
-      serverWorkoutId === "mstcbg" ||
-      serverWorkoutId === "t3cpno"
-    ) {
-      courseId = "6i67sm";
-    } else if (
-      serverWorkoutId === "9mefwq" ||
-      serverWorkoutId === "9yo1z2" ||
-      serverWorkoutId === "pi5vtr"
-    ) {
-      courseId = "kfqp0e";
-    } else if (
-      serverWorkoutId === "xlpkqy" ||
-      serverWorkoutId === "17oz5f" ||
-      serverWorkoutId === "pyvaec"
-    ) {
-      courseId = "q02a6i";
-    } else if (
-      serverWorkoutId === "gh7bd5" ||
-      serverWorkoutId === "hwsut5" ||
-      serverWorkoutId === "n18r8v" ||
-      serverWorkoutId === "dq9rzo" ||
-      serverWorkoutId === "rr701e"
-    ) {
-      courseId = "ypox9r";
-    }
-
     try {
       const cleanProgressData: number[] = (workout?.exercises || []).map(
         (_, index) => {
@@ -166,8 +174,8 @@ export const WorkoutPage = () => {
         },
       );
 
-      const response = await fetch(
-        `${BASE_URL}/courses/${courseId}/workouts/${serverWorkoutId}`,
+      let response = await fetch(
+        `${BASE_URL}/courses/${detectedCourseId}/workouts/${serverWorkoutId}`,
         {
           method: "PATCH",
           headers: {
@@ -184,28 +192,44 @@ export const WorkoutPage = () => {
           .clone()
           .json()
           .catch(() => ({}))) as { message?: string };
+
         if (errorData.message?.includes("Пользователь не был добавлен")) {
           const enrollResponse = await fetch(`${BASE_URL}/users/me/courses`, {
             method: "POST",
             headers: {
+              "Content-Type": "application/json",
               Authorization: `Bearer ${token}`,
             },
-            body: JSON.stringify({ courseId }),
+            body: JSON.stringify({ courseId: detectedCourseId }),
           });
 
-          if (enrollResponse.ok) {
-            await fetch(
-              `${BASE_URL}/courses/${courseId}/workouts/${serverWorkoutId}`,
-              {
-                method: "PATCH",
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({ progressData: cleanProgressData }),
-              },
+          if (!enrollResponse.ok) {
+            const enrollError = (await enrollResponse
+              .json()
+              .catch(() => ({}))) as { message?: string };
+            throw new Error(
+              enrollError.message || "Не удалось добавить пользователя на курс",
             );
           }
+
+          response = await fetch(
+            `${BASE_URL}/courses/${detectedCourseId}/workouts/${serverWorkoutId}`,
+            {
+              method: "PATCH",
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ progressData: cleanProgressData }),
+            },
+          );
         }
+      }
+
+      if (!response.ok) {
+        const errorData = (await response.json().catch(() => ({}))) as {
+          message?: string;
+        };
+        throw new Error(errorData.message || "Не удалось сохранить прогресс");
       }
 
       alert("Прогресс успешно сохранен на сервере!");
@@ -217,16 +241,15 @@ export const WorkoutPage = () => {
       setIsModalOpen(false);
     }
   };
-
   const handleInputChange = (index: number, value: string) => {
     const updatedValues = [...progressValues];
-    updatedValues[index] = Number(value) || 0;
+    updatedValues[index] = value === "" ? 0 : Number(value);
     setProgressValues(updatedValues);
   };
 
   if (loading)
     return <div className={styles.loading}>Загрузка тренировки...</div>;
-  if (!workout)
+  if (!serverWorkoutId || !workout)
     return <div className={styles.error}>Тренировка не найдена</div>;
 
   return (
@@ -251,10 +274,16 @@ export const WorkoutPage = () => {
           <div className={styles.exercisesList}>
             {workout.exercises.map((item, index) => {
               const currentProgress = progressValues[index] || 0;
-              const percent = Math.min(
-                Math.round((currentProgress / item.quantity) * 100),
-                100,
-              );
+              const percent =
+                item.quantity > 0
+                  ? Math.min(
+                      Math.max(
+                        Math.round((currentProgress / item.quantity) * 100),
+                        0,
+                      ),
+                      100,
+                    )
+                  : 0;
 
               return (
                 <div key={item.id || index} className={styles.exerciseCard}>
