@@ -1,14 +1,12 @@
-$color-primary: #bcec30; // Салатовый (кнопки)
-$color-bg-light: #fafafa; // Светлый фон страниц
-$color-bg-dark: #151720; // Тёмный фон (если где-то нужен)
-$color-bg-card: #272a36; // Тёмные карточки
+$color-primary: #bcec30;
+$color-bg-light: #fafafa;
+$color-bg-dark: #151720;
+$color-bg-card: #272a36;
 
-// Текст
-$color-text-white: #ffffff; // Белый текст
-$color-text-dark: #000000; // Чёрный текст
-$color-text-muted: #7f8495; // Серый текст
+$color-text-white: #ffffff;
+$color-text-dark: #000000;
+$color-text-muted: #7f8495;
 
-// Системные
-$color-error: #fa5252; // Красный для ошибок
+$color-error: #fa5252;
 $font-main: "Roboto", sans-serif;
 $transition-fast: all 0.2s ease-in-out;

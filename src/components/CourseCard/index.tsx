@@ -1,8 +1,8 @@
 import styles from "./CourseCard.module.scss";
 
-// Описываем типы данных, которые карточка будет принимать
 interface CourseCardProps {
-  id: string;
+  id?: string;
+  _id?: string;
   name: string;
   duration: string;
   timePerDay: string;
@@ -12,6 +12,8 @@ interface CourseCardProps {
 }
 
 export const CourseCard = ({
+  id,
+  _id,
   name,
   duration,
   timePerDay,
@@ -19,8 +21,10 @@ export const CourseCard = ({
   image,
   onClick,
 }: CourseCardProps) => {
+  const actualId = _id || id || "";
+
   return (
-    <div className={styles.card} onClick={onClick}>
+    <div className={styles.card} id={actualId} onClick={onClick}>
       <div className={styles.imageWrapper}>
         <img src={image} alt={name} className={styles.courseImg} />
       </div>
