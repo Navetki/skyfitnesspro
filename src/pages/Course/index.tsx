@@ -97,13 +97,12 @@ export const CoursePage = () => {
     }
 
     try {
-      const response = await fetch(`${BASE_URL}/courses/${id}`, {
+      const response = await fetch(`${BASE_URL}/users/me/courses`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ courseId: id }),
       });
 
       if (!response.ok) throw new Error();

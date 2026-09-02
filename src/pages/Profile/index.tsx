@@ -17,6 +17,7 @@ interface CourseItem {
   image: string;
   btnText: string;
   workouts: string[];
+  durationInDays?: number;
 }
 
 interface ServerCourseItem {
@@ -27,34 +28,72 @@ interface ServerCourseItem {
   difficulty: string;
   order: number;
   workouts: string[];
+  durationInDays: number;
 }
 
-interface UserDataResponse {
+interface UserProgressData {
+  _id: string;
+  workoutId: string;
+  progress: number[];
+}
+
+interface UserMeResponse {
   _id: string;
   email: string;
-  selectedCourses?: string[];
+  selectedCourses: string[];
+  progress?: UserProgressData[];
   user?: {
     selectedCourses?: string[];
   };
 }
+
 const BASE_URL = "https://wedev-api.sky.pro/api/fitness";
 
 const globalWorkoutsDetails: Record<
   string,
   { nameRU: string; description: string }
 > = {
-  "17oz5f": {
-    nameRU: "Утренняя практика",
-    description: "Йога / Начальный уровень",
+  "3yvozj": { nameRU: "Поклон солнцу", description: "Йога / Урок 1" },
+  hfgxlo: { nameRU: "Асаны стоя", description: "Йога / Урок 2" },
+  kcx5ai: { nameRU: "Раскрытие таза", description: "Йога / Урок 3" },
+  kt6ah4: { nameRU: "Баланс на руках", description: "Йога / Урок 4" },
+  mrhuag: { nameRU: "Релаксация", description: "Йога / Урок 5" },
+
+  e9ghsb: {
+    nameRU: "Техника дыхания",
+    description: "Степ-аэробика / Разминка",
   },
-  xlpkqy: {
-    nameRU: "Красота и здоровье",
-    description: "Стретчинг / Для гибкости",
+  a1rqtt: { nameRU: "Базовые шаги", description: "Степ-аэробика / Урок 1" },
+  mstcbg: { nameRU: "Связки шагов", description: "Степ-аэробика / Урок 2" },
+  t3cpno: {
+    nameRU: "Танцевальный степ",
+    description: "Степ-аэробика / Интенсив",
   },
-  x8abc2: {
-    nameRU: "Интенсивный бодифлекс",
-    description: "Дыхательные упражнения",
+
+  "9mefwq": {
+    nameRU: "Основы стретчинга",
+    description: "Стретчинг / Разминка",
   },
+  "9yolz2": { nameRU: "Разогрев мышц", description: "Стретчинг / Урок 1" },
+  pi5vtr: { nameRU: "Глубокая растяжка", description: "Стретчинг / Урок 2" },
+
+  xlpkqy: { nameRU: "Красота и здоровье", description: "Бодифлекс / Начало" },
+  "17oz5f": { nameRU: "Утренняя практика", description: "Бодифлекс / Урок 1" },
+  pyvaec: {
+    nameRU: "Интенсивный комплекс",
+    description: "Бодифлекс / Продвинутый",
+  },
+
+  gh7bd5: { nameRU: "Кардио-тренировка", description: "Фитнес / Урок 1" },
+  hwsut5: { nameRU: "Силовой комплекс", description: "Фитнес / Урок 2" },
+  n18r8v: { nameRU: "Прокачка пресса", description: "Фитнес / Урок 3" },
+  dq9rzo: { nameRU: "Выносливость", description: "Фитнес / Урок 4" },
+  rr70ie: { nameRU: "Растяжка и отдых", description: "Фитнес / Финал" },
+  bc7bd5: { nameRU: "Кардио-тренировка", description: "Фитнес / Урок 1" },
+  wsut5a: { nameRU: "Силовой комплекс", description: "Фитнес / Урок 2" },
+  "18r8vn": { nameRU: "Прокачка пресса", description: "Фитнес / Урок 3" },
+  q9rzod: { nameRU: "Выносливость", description: "Фитнес / Урок 4" },
+  r701ee: { nameRU: "Растяжка и отдых", description: "Фитнес / Урок 5" },
 };
 
 export const ProfilePage = () => {
@@ -67,17 +106,21 @@ export const ProfilePage = () => {
 
   const getCourseImage = (id: string) => {
     if (id === "ab1c3f") return yogaImg;
-    if (id === "kfqp0e") return stretchImg;
+
+    if (id === "kfpq8e") return stretchImg;
+
+    if (id === "q02a6i") return aerobicsImg;
+
+    if (id === "6i67sm") return bodyflexImg;
+
     if (id === "ypox9r") return fitnessImg;
-    if (id === "6i67sm") return aerobicsImg;
-    if (id === "q02a6i") return bodyflexImg;
-    return fitnessImg;
+
+    return "";
   };
 
   useEffect(() => {
     const fetchProfileData = async () => {
       let token = localStorage.getItem("token");
-
       if (!token) {
         const userRaw = localStorage.getItem("user");
         if (userRaw) {
@@ -96,11 +139,11 @@ export const ProfilePage = () => {
       }
 
       try {
-        const userRes = await fetch(`${BASE_URL}/users/me`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const headers = { Authorization: `Bearer ${token}` };
+
+        const userRes = await fetch(`${BASE_URL}/users/me`, { headers });
         if (!userRes.ok) throw new Error();
-        const userData = (await userRes.json()) as UserDataResponse;
+        const userData = (await userRes.json()) as UserMeResponse;
 
         const selectedIds: string[] =
           userData.user?.selectedCourses || userData.selectedCourses || [];
@@ -110,16 +153,31 @@ export const ProfilePage = () => {
         const allCoursesData = (await coursesRes.json()) as ServerCourseItem[];
 
         const allCoursesArray: CourseItem[] = allCoursesData.map(
-          (item: ServerCourseItem) => ({
-            id: item._id || "",
-            name: item.nameRU || "Курс",
-            progress: 0,
-            image: getCourseImage(item._id || ""),
-            workouts: item.workouts || [],
-            btnText: "Начать тренировки",
-          }),
-        );
+          (item: ServerCourseItem) => {
+            const courseProgressObj =
+              userData.progress?.filter((p) =>
+                item.workouts.includes(p.workoutId),
+              ) || [];
 
+            const totalProgress = courseProgressObj.reduce(
+              (acc, curr) =>
+                acc + (curr.progress?.reduce((sum, val) => sum + val, 0) || 0),
+              0,
+            );
+
+            return {
+              id: item._id || "",
+              name: item.nameRU || "Курс",
+              progress: totalProgress > 0 ? Math.min(totalProgress, 100) : 0,
+
+              image: getCourseImage(item._id || ""),
+
+              workouts: item.workouts || [],
+              btnText: totalProgress > 0 ? "Продолжить" : "Начать тренировки",
+              durationInDays: item.durationInDays,
+            };
+          },
+        );
         const userCoursesArray = allCoursesArray.filter((course) =>
           selectedIds.includes(course.id),
         );
@@ -140,14 +198,11 @@ export const ProfilePage = () => {
     setIsWorkoutModalOpen(true);
   };
 
-  if (loading) {
-    return <div className={styles.loading}>Загрузка профиля...</div>;
-  }
+  if (loading) return <div className={styles.loading}>Загрузка профиля...</div>;
 
   return (
     <div className={styles.container}>
       <Header onLoginClick={() => navigate("/")} />
-
       <main className={styles.mainContent}>
         <section className={styles.userSection}>
           <h1 className={styles.title}>Профиль</h1>
@@ -194,54 +249,37 @@ export const ProfilePage = () => {
             </p>
           ) : (
             <div className={styles.coursesGrid}>
-              {myCourses.map((course) => {
-                const isStarted = course.progress > 0;
-                return (
-                  <div className={styles.courseCard} key={course.id}>
-                    <img
-                      src={course.image}
-                      alt={course.name}
-                      className={styles.courseImg}
-                    />
-                    <div className={styles.courseInfo}>
-                      <h3 className={styles.courseName}>{course.name}</h3>
+              {myCourses.map((course) => (
+                <div className={styles.courseCard} key={course.id}>
+                  <img
+                    src={course.image}
+                    alt={course.name}
+                    className={styles.courseImg}
+                  />
+                  <div className={styles.courseInfo}>
+                    <h3 className={styles.courseName}>{course.name}</h3>
 
-                      <div className={styles.metaBadgeRow}>
-                        <span className={styles.metaBadge}>
-                          <span className={styles.icon}>📅</span> 21 день
-                        </span>
-                        <span className={styles.metaBadge}>
-                          <span className={styles.icon}>⚡</span> 20-30 мин/день
-                        </span>
+                    <div className={styles.progressBlock}>
+                      <span className={styles.progressLabel}>
+                        Прогресс {course.progress}%
+                      </span>
+                      <div className={styles.progressContainer}>
+                        <div
+                          className={styles.progressBar}
+                          style={{ width: `${course.progress}%` }}
+                        />
                       </div>
-
-                      <div className={styles.difficultyBlock}>
-                        Сложность:{" "}
-                        {course.id === "ab1c3f" ? "Новичок" : "Средняя"}
-                      </div>
-
-                      <div className={styles.progressBlock}>
-                        <span className={styles.progressLabel}>
-                          Прогресс: {course.progress}%
-                        </span>
-                        <div className={styles.progressContainer}>
-                          <div
-                            className={styles.progressBar}
-                            style={{ width: `${course.progress}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      <button
-                        className={`${styles.courseBtn} ${isStarted ? styles.btnStarted : styles.btnNotStarted}`}
-                        onClick={() => handleCourseClick(course.id)}
-                      >
-                        {isStarted ? "Продолжить" : "Начать тренировки"}
-                      </button>
                     </div>
+
+                    <button
+                      className={styles.courseBtn}
+                      onClick={() => handleCourseClick(course.id)}
+                    >
+                      {course.btnText}
+                    </button>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           )}
         </section>
@@ -256,13 +294,6 @@ export const ProfilePage = () => {
             <button
               className={styles.closeBtn}
               onClick={() => setIsWorkoutModalOpen(false)}
-              style={{
-                float: "right",
-                background: "none",
-                border: "none",
-                fontSize: "24px",
-                cursor: "pointer",
-              }}
             >
               ×
             </button>
@@ -283,28 +314,45 @@ export const ProfilePage = () => {
                 }
 
                 return currentWorkoutIds.map(
-                  (workoutId: string, index: number) => {
-                    const details = globalWorkoutsDetails[workoutId] || {
-                      nameRU: `Тренировка ${index + 1}`,
-                      description: "Описание тренировки",
-                    };
+                  (
+                    workoutItem:
+                      | string
+                      | {
+                          _id?: string;
+                          id?: string;
+                          nameRU?: string;
+                          description?: string;
+                        },
+                    index: number,
+                  ) => {
+                    const isObject =
+                      typeof workoutItem === "object" && workoutItem !== null;
+
+                    const id = isObject
+                      ? workoutItem._id || workoutItem.id || ""
+                      : workoutItem;
+                    const nameRU = isObject
+                      ? workoutItem.nameRU || `Тренировка ${index + 1}`
+                      : globalWorkoutsDetails[id]?.nameRU ||
+                        `Тренировка ${index + 1}`;
+                    const description = isObject
+                      ? workoutItem.description || "Описание тренировки"
+                      : globalWorkoutsDetails[id]?.description ||
+                        "Описание тренировки";
 
                     return (
                       <div
-                        key={workoutId || index}
+                        key={id || index}
                         className={styles.workoutItem}
                         onClick={() => {
                           setIsWorkoutModalOpen(false);
-                          navigate(`/workout/${workoutId}`);
+                          navigate(`/workout/${id}`);
                         }}
-                        style={{ cursor: "pointer" }}
                       >
                         <div className={styles.radioCircle} />
                         <div className={styles.workoutMeta}>
-                          <span className={styles.wName}>{details.nameRU}</span>
-                          <span className={styles.wDesc}>
-                            {details.description}
-                          </span>
+                          <span className={styles.wName}>{nameRU}</span>
+                          <span className={styles.wDesc}>{description}</span>
                         </div>
                       </div>
                     );

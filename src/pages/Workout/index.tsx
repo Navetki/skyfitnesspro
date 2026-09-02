@@ -28,14 +28,7 @@ interface UserMeResponse {
   selectedCourses: string[];
   progress?: UserProgressData[];
 }
-
 const BASE_URL = "https://wedev-api.sky.pro/api/fitness";
-
-const workoutIdMap: Record<string, string> = {
-  "1": "17oz5f",
-  "2": "xlpkqy",
-  e9ghsb: "xlpkqy",
-};
 
 export const WorkoutPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -46,8 +39,7 @@ export const WorkoutPage = () => {
   const [progressValues, setProgressValues] = useState<number[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const cleanId = id && id !== "undefined" ? id : "1";
-  const serverWorkoutId = workoutIdMap[cleanId] || cleanId;
+  const serverWorkoutId = id && id !== "undefined" ? id : "17oz5f";
 
   const getAuthToken = (): string | null => {
     let token = localStorage.getItem("token");
@@ -74,11 +66,6 @@ export const WorkoutPage = () => {
       }
 
       try {
-        const headers: Record<string, string> = {};
-        if (token) {
-          headers["Authorization"] = `Bearer ${token}`;
-        }
-
         const workoutRes = await fetch(
           `${BASE_URL}/workouts/${serverWorkoutId}`,
           {
@@ -106,7 +93,6 @@ export const WorkoutPage = () => {
 
           if (userRes.ok) {
             const userData = (await userRes.json()) as UserMeResponse;
-
             const currentProgressObj = userData.progress?.find(
               (p: UserProgressData) => p.workoutId === serverWorkoutId,
             );
@@ -123,7 +109,7 @@ export const WorkoutPage = () => {
 
         setProgressValues(new Array(currentWorkout.exercises.length).fill(0));
       } catch (error) {
-        console.error("Ошибка загрузки данных:", error);
+        console.error("Ошибка загрузки:", error);
       } finally {
         setLoading(false);
       }
@@ -142,13 +128,34 @@ export const WorkoutPage = () => {
     }
 
     let courseId = "ab1c3f";
-    if (id === "xlpkqy" || id === "2") {
+    if (
+      serverWorkoutId === "e9ghsb" ||
+      serverWorkoutId === "alrqtt" ||
+      serverWorkoutId === "mstcbg" ||
+      serverWorkoutId === "t3cpno"
+    ) {
+      courseId = "6i67sm";
+    } else if (
+      serverWorkoutId === "9mefwq" ||
+      serverWorkoutId === "9yo1z2" ||
+      serverWorkoutId === "pi5vtr"
+    ) {
       courseId = "kfqp0e";
-    } else if (id === "e9ghsb" || id === "x8abc2") {
+    } else if (
+      serverWorkoutId === "xlpkqy" ||
+      serverWorkoutId === "17oz5f" ||
+      serverWorkoutId === "pyvaec"
+    ) {
       courseId = "q02a6i";
+    } else if (
+      serverWorkoutId === "gh7bd5" ||
+      serverWorkoutId === "hwsut5" ||
+      serverWorkoutId === "n18r8v" ||
+      serverWorkoutId === "dq9rzo" ||
+      serverWorkoutId === "rr701e"
+    ) {
+      courseId = "ypox9r";
     }
-
-    const actualWorkoutId = id && id !== "undefined" ? id : "17oz5f";
 
     try {
       const cleanProgressData: number[] = (workout?.exercises || []).map(
@@ -160,11 +167,10 @@ export const WorkoutPage = () => {
       );
 
       const response = await fetch(
-        `${BASE_URL}/courses/${courseId}/workouts/${actualWorkoutId}`,
+        `${BASE_URL}/courses/${courseId}/workouts/${serverWorkoutId}`,
         {
           method: "PATCH",
           headers: {
-            "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
@@ -173,15 +179,40 @@ export const WorkoutPage = () => {
         },
       );
 
-      if (!response.ok) {
-        throw new Error("Ошибка при обновлении прогресса");
+      if (response.status === 400) {
+        const errorData = (await response
+          .clone()
+          .json()
+          .catch(() => ({}))) as { message?: string };
+        if (errorData.message?.includes("Пользователь не был добавлен")) {
+          const enrollResponse = await fetch(`${BASE_URL}/users/me/courses`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ courseId }),
+          });
+
+          if (enrollResponse.ok) {
+            await fetch(
+              `${BASE_URL}/courses/${courseId}/workouts/${serverWorkoutId}`,
+              {
+                method: "PATCH",
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ progressData: cleanProgressData }),
+              },
+            );
+          }
+        }
       }
 
       alert("Прогресс успешно сохранен на сервере!");
       navigate("/profile");
     } catch (error) {
-      console.error("Ошибка сохранения прогресса:", error);
-      alert("Не удалось сохранить прогресс. Проверьте данные.");
+      console.error("Ошибка сохранения:", error);
+      alert("Не удалось сохранить прогресс.");
     } finally {
       setIsModalOpen(false);
     }
@@ -226,15 +257,7 @@ export const WorkoutPage = () => {
               );
 
               return (
-                <div
-                  key={item.id || index}
-                  className={styles.exerciseCard}
-                  style={
-                    {
-                      "--exercise-progress": `${percent}%`,
-                    } as React.CSSProperties
-                  }
-                >
+                <div key={item.id || index} className={styles.exerciseCard}>
                   <div className={styles.exerciseInfoRow}>
                     <span className={styles.exerciseName}>{item.name}</span>
                     <span className={styles.exerciseQty}>
